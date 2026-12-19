@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-ivory: #fdf8f6;
+  --color-porcelain: #faf2ee;
+  --color-blush: #f7e3e7;
+  --color-blush-soft: #f2d5dc;
+  --color-rose-dust: #b87482;
+  --color-rose-deep: #8d4f5d;
+  --color-espresso: #3a2628;
+  --color-taupe: #6e5155;
+  --color-gold-foil: #d8be86;
+  --color-gold: #b58d46;
+  --color-gold-deep: #8a6526;
+  --color-gala: #3b2027;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-ivory);
+    color: var(--color-espresso);
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: var(--color-ivory);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 12% 0%, rgba(247, 227, 231, 0.55) 0%, transparent 65%),
+      radial-gradient(ellipse 60% 45% at 92% 18%, rgba(216, 190, 134, 0.16) 0%, transparent 60%);
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-display);
+  }
+}
+
+.gold-hairline {
+  border-color: rgba(181, 141, 70, 0.35);
+}
+
+.gold-text-foil {
+  background-image: linear-gradient(115deg, #8a6526 0%, #b89043 38%, #8a6526 68%, #c9a660 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gold-btn {
+  background-image: linear-gradient(135deg, #9a7230 0%, #be964c 52%, #9a7230 100%);
+  background-size: 180% 180%;
+  background-position: 0% 50%;
+  transition: background-position 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gold-btn:hover {
+  background-position: 100% 50%;
+}
+
+.gold-btn:active {
+  transform: translateY(1px);
+}
+
+@keyframes gentle-eq {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar-1 {
+  animation: gentle-eq 0.9s ease-in-out infinite;
+}
+.eq-bar-2 {
+  animation: gentle-eq 0.72s ease-in-out 0.18s infinite;
+}
+.eq-bar-3 {
+  animation: gentle-eq 1.05s ease-in-out 0.32s infinite;
+}
+
+@keyframes kb-zoom-in {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+@keyframes kb-pan-left {
+  0% {
+    transform: scale(1.14) translate3d(4%, -1.5%, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-4%, 1%, 0);
+  }
+}
+
+@keyframes kb-pan-right {
+  0% {
+    transform: scale(1.14) translate3d(-4%, 1%, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(4%, -1.5%, 0);
+  }
+}
+
+@keyframes kb-soft-zoom-out {
+  0% {
+    transform: scale(1.18) translate3d(0, -2%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mote-float {
+  0% {
+    transform: translate3d(0, 12px, 0) scale(0.8);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  75% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(10px, -90px, 0) scale(1.15);
+    opacity: 0;
+  }
+}
+
+.kb-anim-0 {
+  animation: kb-zoom-in 6.5s ease-in-out forwards;
+}
+.kb-anim-1 {
+  animation: kb-pan-left 6.5s ease-in-out forwards;
+}
+.kb-anim-2 {
+  animation: kb-pan-right 6.5s ease-in-out forwards;
+}
+.kb-anim-3 {
+  animation: kb-soft-zoom-out 6.5s ease-in-out forwards;
+}
+
+.gold-mote {
+  animation: mote-float linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eq-bar-1, .eq-bar-2, .eq-bar-3 {
+    animation: none;
+    transform: scaleY(0.75);
+  }
+  .kb-anim-0, .kb-anim-1, .kb-anim-2, .kb-anim-3, .gold-mote {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
