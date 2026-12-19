@@ -162,7 +162,6 @@ export default function App() {
     isGuestView && access.payload && access.payload.n
       ? {
           name: access.payload.n,
-          passes: access.payload.p,
           note: access.payload.m,
         }
       : null;
@@ -182,6 +181,7 @@ export default function App() {
             <div id="panel-admin">
               <AdminPanel
                 config={config}
+                portraitSrc={primaryPortrait}
                 invites={invites}
                 currentUrl={currentUrl}
                 onAddInvite={handleAddInvite}
@@ -271,7 +271,7 @@ export default function App() {
             />
 
             <RsvpSection
-              key={guestGreeting ? `${guestGreeting.name}-${guestGreeting.passes}` : 'public-rsvp'}
+              key={guestGreeting ? guestGreeting.name : 'public-rsvp'}
               config={effectiveConfig}
               rsvps={rsvps}
               onAddRsvp={handleAddRsvp}
@@ -280,7 +280,6 @@ export default function App() {
               onNotify={notify}
               isGuestView={isGuestView}
               initialGuestName={guestGreeting?.name ?? ''}
-              reservedPasses={guestGreeting?.passes}
             />
           </>
         )}

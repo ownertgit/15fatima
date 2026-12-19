@@ -65,20 +65,20 @@ test('normalizeWhatsAppNumber handles Paraguay local and international numbers',
   assert.equal(normalizeWhatsAppNumber(''), '');
 });
 
-test('buildRsvpWhatsAppMessage and buildWhatsAppUrl include guest details properly', () => {
+test('buildRsvpWhatsAppMessage and buildWhatsAppUrl use mother WhatsApp without guest count', () => {
   const msg = buildRsvpWhatsAppMessage(DEFAULT_INVITATION_CONFIG, {
     guestName: 'María López',
-    guestsCount: 2,
     attendance: 'attending',
     message: '¡Felices 15 años!',
   });
   assert.ok(msg.includes('Fatima Arami'));
   assert.ok(msg.includes('María López'));
-  assert.ok(msg.includes('2 personas'));
+  assert.ok(msg.includes('Asistencia: Sí, asistiré'));
+  assert.ok(!msg.includes('persona'));
   assert.ok(msg.includes("Cooperativa Ñande Mba'e"));
 
-  const withNumber = buildWhatsAppUrl('0981 123 456', msg);
-  assert.ok(withNumber.startsWith('https://wa.me/595981123456?text='));
+  const defaultMotherUrl = buildWhatsAppUrl(DEFAULT_INVITATION_CONFIG.whatsappNumber, msg);
+  assert.ok(defaultMotherUrl.startsWith('https://wa.me/595981624992?text='));
 
   const withoutNumber = buildWhatsAppUrl('', msg);
   assert.ok(withoutNumber.startsWith('https://wa.me/?text='));

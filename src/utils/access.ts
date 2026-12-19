@@ -13,8 +13,6 @@ const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 export interface GuestInvitePayload {
   /** Guest or family display name */
   n: string;
-  /** Reserved passes count */
-  p: number;
   /** Optional personal note from the mother */
   m?: string;
   /** Event overrides (only populated when customized) */
@@ -129,7 +127,10 @@ function buildCompactOverrides(config: InvitationConfig): Partial<GuestInvitePay
   if (safeMaps && safeMaps !== DEFAULT_INVITATION_CONFIG.mapsUrl) {
     overrides.g = safeMaps;
   }
-  if (config.whatsappNumber.trim()) {
+  if (
+    config.whatsappNumber.trim() &&
+    config.whatsappNumber.trim() !== DEFAULT_INVITATION_CONFIG.whatsappNumber
+  ) {
     overrides.w = config.whatsappNumber.trim().slice(0, 24);
   }
   if (config.dressCode !== DEFAULT_INVITATION_CONFIG.dressCode) {
@@ -148,13 +149,12 @@ export function buildAdminUrl(currentUrl: string): string {
 
 export function buildGuestInviteUrl(
   currentUrl: string,
-  invite: Pick<GuestInvite, 'guestName' | 'passes' | 'note'>,
+  invite: Pick<GuestInvite, 'guestName' | 'note'>,
   config: InvitationConfig
 ): string {
   const base = cleanBaseUrl(currentUrl);
   const payload: GuestInvitePayload = {
     n: invite.guestName.trim().slice(0, 80),
-    p: Math.max(1, Math.min(20, Math.floor(invite.passes || 1))),
     ...buildCompactOverrides(config),
   };
   if (invite.note.trim()) {
@@ -172,7 +172,6 @@ export function buildGeneralGuestUrl(currentUrl: string, config: InvitationConfi
   }
   const payload: GuestInvitePayload = {
     n: '',
-    p: 1,
     ...overrides,
   };
   const token = encodeBase64Url(JSON.stringify(payload));
@@ -200,10 +199,6 @@ export function parseAccessFromUrl(search: string, hash: string): ParsedAccess {
     try {
       const parsed = JSON.parse(decodeBase64Url(token)) as Partial<GuestInvitePayload>;
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        const passes =
-          typeof parsed.p === 'number' && Number.isFinite(parsed.p)
-            ? Math.max(1, Math.min(20, Math.floor(parsed.p)))
-            : 1;
         const safeDate =
           typeof parsed.d === 'string' && ISO_DATETIME_RE.test(parsed.d)
             ? parsed.d
@@ -215,7 +210,6 @@ export function parseAccessFromUrl(search: string, hash: string): ParsedAccess {
           mode: 'guest',
           payload: {
             n: clampString(parsed.n, 80) ?? '',
-            p: passes,
             m: clampString(parsed.m, 200),
             h: clampString(parsed.h, 60),
             t: clampString(parsed.t, 60),
@@ -266,14 +260,12 @@ export function applyPayloadToConfig(
 }
 
 export function buildGuestInviteWhatsAppText(
-  invite: Pick<GuestInvite, 'guestName' | 'passes' | 'note'>,
+  invite: Pick<GuestInvite, 'guestName' | 'note'>,
   inviteUrl: string,
   config: InvitationConfig
 ): string {
   const target = parseLocalDateTime(config.eventDateTime);
   const formatted = formatSpanishDate(target);
-  const passesLabel =
-    invite.passes === 1 ? '1 pase reservado' : `${invite.passes} pases reservados`;
 
   const lines = [
     `Hola ${invite.guestName.trim()} ✨`,
@@ -281,7 +273,6 @@ export function buildGuestInviteWhatsAppText(
     ``,
     `Fecha: ${formatted.fullLabel} · ${formatted.timeLabel}`,
     `Lugar: ${config.venueName}, ${config.venueCity}`,
-    `Pases: ${passesLabel}`,
   ];
 
   if (invite.note.trim()) {
@@ -289,7 +280,7 @@ export function buildGuestInviteWhatsAppText(
   }
 
   lines.push(``);
-  lines.push(`Abrí tu invitación especial aquí:`);
+  lines.push(`Abrí tu invitación digital aquí:`);
   lines.push(inviteUrl);
   return lines.join('\n');
 }

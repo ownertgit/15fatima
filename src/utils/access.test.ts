@@ -29,7 +29,7 @@ test('parseAccessFromUrl detects admin mode via query param or hash', () => {
   assert.equal(parseAccessFromUrl('', '').mode, 'public');
 });
 
-test('buildGuestInviteUrl encodes guest name, passes, note, and custom WhatsApp cleanly', () => {
+test('buildGuestInviteUrl encodes guest name, note, and custom WhatsApp cleanly without passes', () => {
   const config = {
     ...DEFAULT_INVITATION_CONFIG,
     whatsappNumber: '0981 555 123',
@@ -38,7 +38,6 @@ test('buildGuestInviteUrl encodes guest name, passes, note, and custom WhatsApp 
     'https://ejemplo.app/?modo=admin',
     {
       guestName: 'Familia González',
-      passes: 4,
       note: '¡Los esperamos con mucho cariño!',
     },
     config
@@ -48,7 +47,6 @@ test('buildGuestInviteUrl encodes guest name, passes, note, and custom WhatsApp 
   const access = parseAccessFromUrl(parsedUrl.search, '');
   assert.equal(access.mode, 'guest');
   assert.equal(access.payload?.n, 'Familia González');
-  assert.equal(access.payload?.p, 4);
   assert.equal(access.payload?.m, '¡Los esperamos con mucho cariño!');
   assert.equal(access.payload?.w, '0981 555 123');
 
@@ -65,13 +63,14 @@ test('buildAdminUrl, buildGeneralGuestUrl, and WhatsApp share text format accura
   assert.equal(general, 'https://ejemplo.app/?modo=invitado');
 
   const msg = buildGuestInviteWhatsAppText(
-    { guestName: 'Tía Carmen', passes: 2, note: 'Mesa principal' },
+    { guestName: 'Tía Carmen', note: 'Con mucho cariño' },
     'https://ejemplo.app/?invitado=xyz',
     DEFAULT_INVITATION_CONFIG
   );
   assert.ok(msg.includes('Hola Tía Carmen'));
-  assert.ok(msg.includes('2 pases reservados'));
-  assert.ok(msg.includes('Mesa principal'));
+  assert.ok(!msg.includes('Pases:'));
+  assert.ok(msg.includes('Con mucho cariño'));
+  assert.ok(msg.includes('invitación digital'));
   assert.ok(msg.includes('https://ejemplo.app/?invitado=xyz'));
 });
 
@@ -109,7 +108,6 @@ test('parseAccessFromUrl and applyPayloadToConfig sanitize crafted guest payload
   assert.equal(access.mode, 'guest');
   assert.ok(access.payload);
   assert.equal(access.payload.n.length, 80);
-  assert.equal(access.payload.p, 20);
   assert.equal(access.payload.m?.length, 200);
   assert.equal(access.payload.v?.length, 100);
   assert.equal(access.payload.d, undefined);
@@ -118,7 +116,6 @@ test('parseAccessFromUrl and applyPayloadToConfig sanitize crafted guest payload
 
   const applied = applyPayloadToConfig(DEFAULT_INVITATION_CONFIG, {
     n: 'Test',
-    p: 2,
     g: 'data:text/html,oops',
   });
   assert.equal(applied.mapsUrl, DEFAULT_INVITATION_CONFIG.mapsUrl);

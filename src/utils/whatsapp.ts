@@ -3,7 +3,6 @@ import { formatSpanishDate, parseLocalDateTime } from './countdown';
 
 export interface RsvpMessageInput {
   guestName: string;
-  guestsCount: number;
   attendance: 'attending' | 'declining';
   message: string;
 }
@@ -35,15 +34,11 @@ export function buildRsvpWhatsAppMessage(
   const cleanMessage = input.message.trim();
 
   if (input.attendance === 'attending') {
-    const peopleText =
-      input.guestsCount === 1
-        ? '1 persona'
-        : `${input.guestsCount} personas`;
     const lines = [
       `Hola, confirmo con mucho gusto mi asistencia a los ${config.eventTitle} de ${config.honoreeName}.`,
       ``,
       `Nombre: ${cleanName}`,
-      `Asistencia: Sí, asistiré (${peopleText})`,
+      `Asistencia: Sí, asistiré`,
       `Fecha: ${formatted.shortLabel} · ${formatted.timeLabel}`,
       `Lugar: ${config.venueName}, ${config.venueCity}`,
     ];

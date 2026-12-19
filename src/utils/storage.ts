@@ -57,10 +57,12 @@ function isSafeImageSrc(src: unknown): src is string {
 export function loadConfig(): InvitationConfig {
   const saved = safeReadJson<Partial<InvitationConfig>>(CONFIG_KEY, {});
   const safeMaps = sanitizeHttpUrl(saved?.mapsUrl) ?? DEFAULT_INVITATION_CONFIG.mapsUrl;
+  const savedPhone = typeof saved?.whatsappNumber === 'string' ? saved.whatsappNumber.trim() : '';
   return {
     ...DEFAULT_INVITATION_CONFIG,
     ...(saved && typeof saved === 'object' ? saved : {}),
     mapsUrl: safeMaps,
+    whatsappNumber: savedPhone || DEFAULT_INVITATION_CONFIG.whatsappNumber,
   };
 }
 
@@ -100,7 +102,6 @@ export function loadRsvps(): RsvpRecord[] {
       typeof item === 'object' &&
       typeof (item as RsvpRecord).id === 'string' &&
       typeof (item as RsvpRecord).guestName === 'string' &&
-      typeof (item as RsvpRecord).guestsCount === 'number' &&
       ((item as RsvpRecord).attendance === 'attending' ||
         (item as RsvpRecord).attendance === 'declining')
   );
@@ -120,9 +121,7 @@ export function loadGuestInvites(): GuestInvite[] {
       Boolean(item) &&
       typeof item === 'object' &&
       typeof (item as GuestInvite).id === 'string' &&
-      typeof (item as GuestInvite).guestName === 'string' &&
-      typeof (item as GuestInvite).passes === 'number' &&
-      Number.isFinite((item as GuestInvite).passes)
+      typeof (item as GuestInvite).guestName === 'string'
   );
 }
 

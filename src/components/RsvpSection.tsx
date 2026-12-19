@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, ChevronDown, Copy, ExternalLink, MessageCircle, Trash2 } from 'lucide-react';
+import { Check, Copy, ExternalLink, MessageCircle, Trash2 } from 'lucide-react';
 import type { InvitationConfig, RsvpRecord } from '../types/invitation';
 import {
   buildRsvpWhatsAppMessage,
@@ -16,7 +16,6 @@ interface RsvpSectionProps {
   onNotify: (message: string) => void;
   isGuestView?: boolean;
   initialGuestName?: string;
-  reservedPasses?: number;
 }
 
 export function RsvpSection({
@@ -28,18 +27,13 @@ export function RsvpSection({
   onNotify,
   isGuestView = false,
   initialGuestName = '',
-  reservedPasses,
 }: RsvpSectionProps) {
   const [guestName, setGuestName] = useState(initialGuestName);
-  const [guestsCount, setGuestsCount] = useState(reservedPasses ?? 1);
   const [attendance, setAttendance] = useState<'attending' | 'declining'>('attending');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [lastPrepared, setLastPrepared] = useState<RsvpRecord | null>(null);
   const [copied, setCopied] = useState(false);
-
-  const maxSelectPasses = reservedPasses && reservedPasses > 0 ? reservedPasses : 8;
-  const passOptions = Array.from({ length: maxSelectPasses }, (_, i) => i + 1);
 
   const normalizedHostPhone = normalizeWhatsAppNumber(config.whatsappNumber);
 
@@ -55,7 +49,6 @@ export function RsvpSection({
     const record: RsvpRecord = {
       id: `rsvp-${Date.now()}`,
       guestName: cleanName,
-      guestsCount: attendance === 'attending' ? guestsCount : 0,
       attendance,
       message: message.trim(),
       createdAt: new Date().toISOString(),
@@ -70,7 +63,6 @@ export function RsvpSection({
 
   const previewInput = lastPrepared ?? {
     guestName: guestName.trim() || 'Tu nombre',
-    guestsCount,
     attendance,
     message: message.trim(),
   };
@@ -89,9 +81,7 @@ export function RsvpSection({
     }
   };
 
-  const totalAttendingPeople = rsvps
-    .filter((r) => r.attendance === 'attending')
-    .reduce((sum, r) => sum + r.guestsCount, 0);
+  const totalConfirmed = rsvps.filter((r) => r.attendance === 'attending').length;
 
   return (
     <section
@@ -149,63 +139,33 @@ export function RsvpSection({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div>
-                  <span className="block text-sm font-medium text-[#3A2628]">
-                    ¿Podrás asistir?
-                  </span>
-                  <div className="mt-2 flex rounded-xl border border-[#B58D46]/30 bg-[#FAF2EE] p-1">
-                    <button
-                      type="button"
-                      onClick={() => setAttendance('attending')}
-                      className={`flex-1 cursor-pointer rounded-lg px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                        attendance === 'attending'
-                          ? 'bg-[#3A2628] text-[#FDF8F6] shadow-sm'
-                          : 'text-[#6E5155] hover:text-[#3A2628]'
-                      }`}
-                    >
-                      Sí, asistiré
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAttendance('declining')}
-                      className={`flex-1 cursor-pointer rounded-lg px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                        attendance === 'declining'
-                          ? 'bg-[#8D4F5D] text-white shadow-sm'
-                          : 'text-[#6E5155] hover:text-[#3A2628]'
-                      }`}
-                    >
-                      No podré ir
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="rsvp-guests"
-                    className="block text-sm font-medium text-[#3A2628]"
+              <div>
+                <span className="block text-sm font-medium text-[#3A2628]">
+                  ¿Podrás asistir?
+                </span>
+                <div className="mt-2 flex rounded-xl border border-[#B58D46]/30 bg-[#FAF2EE] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setAttendance('attending')}
+                    className={`flex-1 cursor-pointer rounded-lg px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                      attendance === 'attending'
+                        ? 'bg-[#3A2628] text-[#FDF8F6] shadow-sm'
+                        : 'text-[#6E5155] hover:text-[#3A2628]'
+                    }`}
                   >
-                    Cantidad de personas
-                  </label>
-                  <div className="relative mt-2">
-                    <select
-                      id="rsvp-guests"
-                      value={guestsCount}
-                      disabled={attendance === 'declining'}
-                      onChange={(e) => setGuestsCount(Number(e.target.value))}
-                      className="w-full appearance-none rounded-xl border border-[#B58D46]/35 bg-[#FDF8F6] py-2.5 pr-10 pl-4 text-sm text-[#3A2628] focus:border-[#8A6526] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D8BE86]/45 disabled:opacity-50"
-                    >
-                      {passOptions.map((n) => (
-                        <option key={n} value={n}>
-                          {n === 1 ? '1 persona' : `${n} personas`}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-[#8A6526]"
-                      aria-hidden="true"
-                    />
-                  </div>
+                    Sí, asistiré
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAttendance('declining')}
+                    className={`flex-1 cursor-pointer rounded-lg px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                      attendance === 'declining'
+                        ? 'bg-[#8D4F5D] text-white shadow-sm'
+                        : 'text-[#6E5155] hover:text-[#3A2628]'
+                    }`}
+                  >
+                    No podré ir
+                  </button>
                 </div>
               </div>
 
@@ -321,7 +281,7 @@ export function RsvpSection({
                     data-testid="rsvp-total-count"
                     className="tabular-nums text-xs font-medium text-[#8A6526]"
                   >
-                    {totalAttendingPeople} {totalAttendingPeople === 1 ? 'lugar' : 'lugares'}
+                    {totalConfirmed} {totalConfirmed === 1 ? 'confirmado' : 'confirmados'}
                   </span>
                 </div>
 
@@ -342,7 +302,7 @@ export function RsvpSection({
                           </p>
                           <p className="mt-0.5 text-xs text-[#6E5155]">
                             {entry.attendance === 'attending'
-                              ? `Asistirá · ${entry.guestsCount} ${entry.guestsCount === 1 ? 'persona' : 'personas'}`
+                              ? 'Confirmó asistencia'
                               : 'No podrá asistir'}
                           </p>
                           {entry.message && (

@@ -7,7 +7,7 @@ interface HeroSectionProps {
   config: InvitationConfig;
   portraitSrc: string;
   onOpenPortrait: () => void;
-  guestGreeting?: { name: string; passes: number; note?: string } | null;
+  guestGreeting?: { name: string; note?: string } | null;
   hideCardsLink?: boolean;
 }
 
@@ -55,12 +55,11 @@ export function HeroSection({
               <p className="font-editorial text-xl font-medium text-[#3A2628] [overflow-wrap:anywhere]">
                 Invitación especial para {guestGreeting.name}
               </p>
-              <p className="mt-0.5 text-xs text-[#8A6526] [overflow-wrap:anywhere]">
-                {guestGreeting.passes === 1
-                  ? '1 pase reservado'
-                  : `${guestGreeting.passes} pases reservados`}
-                {guestGreeting.note ? ` · ${guestGreeting.note}` : ''}
-              </p>
+              {guestGreeting.note && (
+                <p className="mt-0.5 text-xs text-[#8A6526] [overflow-wrap:anywhere]">
+                  {guestGreeting.note}
+                </p>
+              )}
             </div>
           )}
 

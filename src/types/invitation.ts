@@ -26,7 +26,6 @@ export interface GalleryPhoto {
 export interface RsvpRecord {
   id: string;
   guestName: string;
-  guestsCount: number;
   attendance: 'attending' | 'declining';
   message: string;
   createdAt: string;
@@ -41,13 +40,13 @@ export interface ScheduleItem {
 export interface GuestInvite {
   id: string;
   guestName: string;
-  passes: number;
   note: string;
   createdAt: string;
 }
 
 export const PRIMARY_PORTRAIT_URL = '/assets/aistudio/IMG-20261218-WA0012_0cf5a8a7.jpg';
 export const DEFAULT_MAPS_URL = 'https://maps.app.goo.gl/5NDnsLUCfZmniaH39';
+export const DEFAULT_WHATSAPP_NUMBER = '+595 981 624992';
 
 export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
   honoreeName: 'Fatima Arami',
@@ -60,7 +59,7 @@ export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
   invitationMessage:
     'Hay momentos en la vida que son mágicos por sí solos, pero compartirlos con las personas que más quiero los vuelve inolvidables. Te espero para celebrar juntos una noche llena de alegría, brillo y sueños por cumplir.',
   parentsLine: '',
-  whatsappNumber: '',
+  whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
 };
 
 export const DEFAULT_SCHEDULE: ScheduleItem[] = [

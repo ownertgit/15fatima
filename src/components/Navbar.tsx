@@ -83,7 +83,7 @@ export function Navbar({ honoreeName, accessMode }: NavbarProps) {
           href={accessMode === 'admin' ? '#panel-admin' : '#asistencia'}
           className="gold-btn rounded-full px-5 py-2 text-xs font-medium tracking-wide text-white shadow-sm whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A6526]"
         >
-          {accessMode === 'admin' ? 'Crear pase' : 'Confirmar'}
+          {accessMode === 'admin' ? 'Crear invitación' : 'Confirmar'}
         </a>
       </div>
     </header>

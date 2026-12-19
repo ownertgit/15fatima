@@ -301,7 +301,7 @@ export function GallerySection({
             className="gold-btn inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-white shadow-sm whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A6526]"
           >
             <Music className="h-4 w-4" aria-hidden="true" />
-            <span>Ver con Noche de Vals</span>
+            <span>Ver con música</span>
           </button>
 
           {!readOnly && (

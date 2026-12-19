@@ -2,25 +2,34 @@ import { useState, type FormEvent } from 'react';
 import {
   Check,
   Copy,
+  Download,
   ExternalLink,
   Link2,
+  Loader2,
   MessageCircle,
   Plus,
   Settings2,
   Trash2,
   Users,
 } from 'lucide-react';
-import type { GuestInvite, InvitationConfig } from '../types/invitation';
+import type {
+  CardFormat,
+  CardStyleId,
+  GuestInvite,
+  InvitationConfig,
+} from '../types/invitation';
 import {
   buildAdminUrl,
   buildGeneralGuestUrl,
   buildGuestInviteUrl,
   buildGuestInviteWhatsAppText,
 } from '../utils/access';
+import { CARD_THEMES, renderInvitationCardPng } from '../utils/cardCanvas';
 import { buildWhatsAppUrl, normalizeWhatsAppNumber } from '../utils/whatsapp';
 
 interface AdminPanelProps {
   config: InvitationConfig;
+  portraitSrc: string;
   invites: GuestInvite[];
   currentUrl: string;
   onAddInvite: (invite: GuestInvite) => void;
@@ -31,8 +40,11 @@ interface AdminPanelProps {
   onNotify: (message: string) => void;
 }
 
+const STYLE_ORDER: CardStyleId[] = ['clasica', 'rosa', 'gala'];
+
 export function AdminPanel({
   config,
+  portraitSrc,
   invites,
   currentUrl,
   onAddInvite,
@@ -43,15 +55,16 @@ export function AdminPanel({
   onNotify,
 }: AdminPanelProps) {
   const [guestName, setGuestName] = useState('');
-  const [passesInput, setPassesInput] = useState('2');
   const [note, setNote] = useState('');
+  const [cardStyle, setCardStyle] = useState<CardStyleId>('clasica');
+  const [cardFormat, setCardFormat] = useState<CardFormat>('story');
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const adminUrl = buildAdminUrl(currentUrl);
   const generalGuestUrl = buildGeneralGuestUrl(currentUrl, config);
   const normalizedPhone = normalizeWhatsAppNumber(config.whatsappNumber);
-  const totalPasses = invites.reduce((sum, item) => sum + item.passes, 0);
 
   const handleCopy = async (id: string, value: string, successLabel: string) => {
     try {
@@ -72,22 +85,46 @@ export function AdminPanel({
       return;
     }
     setError('');
-    const parsedPasses = Number.parseInt(passesInput, 10);
-    const clampedPasses = Number.isFinite(parsedPasses)
-      ? Math.max(1, Math.min(20, parsedPasses))
-      : 1;
     const invite: GuestInvite = {
       id: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       guestName: cleanName,
-      passes: clampedPasses,
       note: note.trim(),
       createdAt: new Date().toISOString(),
     };
     onAddInvite(invite);
     setGuestName('');
-    setPassesInput('2');
     setNote('');
-    onNotify(`Invitación creada para ${cleanName}.`);
+    onNotify(`Invitación digital y PNG lista para ${cleanName}.`);
+  };
+
+  const handleDownloadGuestPng = async (invite: GuestInvite) => {
+    setDownloadingId(invite.id);
+    try {
+      const dataUrl = await renderInvitationCardPng({
+        config,
+        styleId: cardStyle,
+        format: cardFormat,
+        photoSrc: portraitSrc,
+        guestDedication: invite.guestName,
+      });
+      const anchor = document.createElement('a');
+      const slug = invite.guestName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'invitado';
+      anchor.href = dataUrl;
+      anchor.download = `invitacion-${slug}-${cardStyle}-${cardFormat}.png`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      onNotify(`Tarjeta PNG descargada para ${invite.guestName}.`);
+    } catch {
+      onNotify('No se pudo generar la tarjeta PNG. Intenta nuevamente.');
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   return (
@@ -108,7 +145,7 @@ export function AdminPanel({
             Gestor de invitaciones de {config.honoreeName}
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-[#6E5155] sm:text-base">
-            Creá enlaces únicos para cada invitado o familia con sus pases reservados. Cada enlace funciona directo en cualquier celular y muestra solo la invitación personal.
+            Creá invitaciones personalizadas en <strong className="font-medium text-[#3A2628]">formato digital</strong> (enlace único del invitado) y en <strong className="font-medium text-[#3A2628]">formato PNG</strong> listo para enviar por WhatsApp.
           </p>
         </div>
 
@@ -139,7 +176,10 @@ export function AdminPanel({
             <span>Tu enlace especial de administración</span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-[#6E5155]">
-            Guardalo para vos. Desde este enlace podés crear invitaciones, editar la fiesta y descargar tarjetas. No lo compartas con los invitados.
+            Guardalo para vos. Desde este enlace podés crear invitaciones digitales y descargar tarjetas PNG. Confirmaciones activas en{' '}
+            <span className="font-medium text-[#3A2628] tabular-nums">
+              {normalizedPhone ? `+${normalizedPhone}` : 'sin configurar'}
+            </span>.
           </p>
           <div className="mt-3.5 flex items-center gap-2">
             <input
@@ -170,7 +210,7 @@ export function AdminPanel({
             <span>Enlace general para invitados</span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-[#6E5155]">
-            Ideal para grupos grandes. Abre la invitación limpia sin botones de edición ni herramientas de administración.
+            Ideal para grupos grandes. Abre la invitación digital limpia sin botones de edición ni herramientas de administración.
           </p>
           <div className="mt-3.5 flex items-center gap-2">
             <input
@@ -198,22 +238,6 @@ export function AdminPanel({
         </div>
       </div>
 
-      {/* Warning banner only when WhatsApp isn't set yet */}
-      {!normalizedPhone && (
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B58D46]/35 bg-[#FAF2EE] px-5 py-3.5">
-          <p className="text-xs text-[#5E4448] sm:text-sm">
-            Configurá tu número de WhatsApp en <strong className="font-semibold text-[#3A2628]">Datos del evento</strong> para que las confirmaciones de los invitados lleguen directo a tu chat.
-          </p>
-          <button
-            type="button"
-            onClick={onOpenCustomize}
-            className="cursor-pointer text-xs font-semibold text-[#8A6526] underline underline-offset-4 hover:text-[#3A2628] whitespace-nowrap"
-          >
-            Configurar WhatsApp ahora
-          </button>
-        </div>
-      )}
-
       {/* Main grid: Create invite form + Created invites list */}
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         <form
@@ -225,7 +249,7 @@ export function AdminPanel({
             Crear invitación personalizada
           </h2>
           <p className="mt-1 text-xs text-[#6E5155]">
-            Generá un enlace especial con el nombre y cantidad de pases de cada invitado.
+            Generá el enlace digital del invitado y su tarjeta PNG personalizada con un solo clic.
           </p>
 
           <div className="mt-6 space-y-4">
@@ -254,29 +278,6 @@ export function AdminPanel({
             </div>
 
             <div>
-              <label htmlFor="adm-guest-passes" className="block text-sm font-medium text-[#3A2628]">
-                Pases reservados
-              </label>
-              <input
-                id="adm-guest-passes"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={20}
-                value={passesInput}
-                onChange={(e) => setPassesInput(e.target.value)}
-                onBlur={() => {
-                  const parsed = Number.parseInt(passesInput, 10);
-                  const clamped = Number.isFinite(parsed)
-                    ? Math.max(1, Math.min(20, parsed))
-                    : 1;
-                  setPassesInput(String(clamped));
-                }}
-                className="mt-1.5 w-full rounded-xl border border-[#B58D46]/35 bg-[#FDF8F6] px-4 py-2.5 text-sm tabular-nums text-[#3A2628] focus:border-[#8A6526] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D8BE86]/45"
-              />
-            </div>
-
-            <div>
               <label htmlFor="adm-guest-note" className="block text-sm font-medium text-[#3A2628]">
                 Dedicatoria o nota personal (opcional)
               </label>
@@ -290,12 +291,59 @@ export function AdminPanel({
               />
             </div>
 
+            {/* PNG style & format quick chooser */}
+            <div className="border-t border-[#B58D46]/20 pt-4">
+              <span className="block text-xs font-medium tracking-[0.1em] text-[#8A6526]">
+                Estilo de tarjeta PNG
+              </span>
+              <div className="mt-2 grid grid-cols-3 gap-1.5">
+                {STYLE_ORDER.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setCardStyle(id)}
+                    className={`cursor-pointer rounded-full border px-2 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                      cardStyle === id
+                        ? 'border-[#8A6526] bg-[#3A2628] text-[#FDF8F6]'
+                        : 'border-[#B58D46]/35 bg-[#FDF8F6] text-[#3A2628] hover:bg-[#F7E3E7]/60'
+                    }`}
+                  >
+                    {CARD_THEMES[id].name.replace(' Dorado', '').replace(' Pastel', '').replace(' de Gala', ' Gala')}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setCardFormat('story')}
+                  className={`cursor-pointer rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                    cardFormat === 'story'
+                      ? 'border-[#8A6526] bg-[#F7E3E7] text-[#3A2628]'
+                      : 'border-[#B58D46]/25 bg-white text-[#6E5155] hover:text-[#3A2628]'
+                  }`}
+                >
+                  WhatsApp (9:16)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCardFormat('feed')}
+                  className={`cursor-pointer rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                    cardFormat === 'feed'
+                      ? 'border-[#8A6526] bg-[#F7E3E7] text-[#3A2628]'
+                      : 'border-[#B58D46]/25 bg-white text-[#6E5155] hover:text-[#3A2628]'
+                  }`}
+                >
+                  Clásica (4:5)
+                </button>
+              </div>
+            </div>
+
             <button
               type="submit"
               className="gold-btn inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium text-white shadow-sm"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Generar enlace de invitado</span>
+              <span>Crear invitación (Digital + PNG)</span>
             </button>
           </div>
         </form>
@@ -310,18 +358,17 @@ export function AdminPanel({
               data-testid="admin-invite-stats"
               className="tabular-nums text-xs font-medium text-[#8A6526]"
             >
-              {invites.length} {invites.length === 1 ? 'invitación' : 'invitaciones'} · {totalPasses}{' '}
-              {totalPasses === 1 ? 'pase' : 'pases'}
+              {invites.length} {invites.length === 1 ? 'invitación' : 'invitaciones'}
             </p>
           </div>
 
           {invites.length === 0 ? (
             <div className="py-12 text-center">
               <p className="font-editorial text-2xl italic text-[#8D4F5D]">
-                Todavía no creaste enlaces personalizados
+                Todavía no creaste invitaciones personalizadas
               </p>
               <p className="mx-auto mt-2 max-w-sm text-sm text-[#6E5155]">
-                Completá el formulario con el nombre de cada familia o amigo para generar su invitación personal lista para enviar por WhatsApp.
+                Completá el formulario con el nombre de cada familia o amigo para descargar su tarjeta PNG y copiar su enlace digital.
               </p>
             </div>
           ) : (
@@ -331,6 +378,7 @@ export function AdminPanel({
                 const waText = buildGuestInviteWhatsAppText(invite, inviteUrl, config);
                 const waUrl = buildWhatsAppUrl('', waText);
                 const isCopied = copiedId === invite.id;
+                const isDownloading = downloadingId === invite.id;
 
                 return (
                   <li
@@ -342,12 +390,11 @@ export function AdminPanel({
                         <p className="font-editorial text-2xl font-medium text-[#3A2628] [overflow-wrap:anywhere]">
                           {invite.guestName}
                         </p>
-                        <p className="mt-0.5 text-xs text-[#6E5155] [overflow-wrap:anywhere]">
-                          {invite.passes === 1
-                            ? '1 pase reservado'
-                            : `${invite.passes} pases reservados`}
-                          {invite.note && ` · "${invite.note}"`}
-                        </p>
+                        {invite.note && (
+                          <p className="mt-0.5 text-xs text-[#6E5155] [overflow-wrap:anywhere]">
+                            “{invite.note}”
+                          </p>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -360,6 +407,20 @@ export function AdminPanel({
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleDownloadGuestPng(invite)}
+                        disabled={isDownloading}
+                        className="gold-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium text-white shadow-sm whitespace-nowrap disabled:cursor-wait disabled:opacity-75"
+                      >
+                        {isDownloading ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{isDownloading ? 'Generando...' : 'Descargar PNG'}</span>
+                      </button>
+
                       <a
                         href={waUrl}
                         target="_blank"
@@ -367,7 +428,7 @@ export function AdminPanel({
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#246B46] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D5638] whitespace-nowrap"
                       >
                         <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Enviar por WhatsApp</span>
+                        <span>Enviar enlace</span>
                       </a>
 
                       <button
@@ -376,7 +437,7 @@ export function AdminPanel({
                           void handleCopy(
                             invite.id,
                             inviteUrl,
-                            `Enlace copiado para ${invite.guestName}.`
+                            `Enlace digital copiado para ${invite.guestName}.`
                           )
                         }
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#B58D46]/45 bg-white px-4 py-2 text-xs font-medium text-[#3A2628] transition-colors hover:bg-[#F7E3E7]/50 whitespace-nowrap"
@@ -395,7 +456,7 @@ export function AdminPanel({
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#B58D46]/30 bg-transparent px-3.5 py-2 text-xs font-medium text-[#8A6526] transition-colors hover:bg-white hover:text-[#3A2628] whitespace-nowrap"
                       >
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Vista invitado</span>
+                        <span>Vista digital</span>
                       </button>
                     </div>
                   </li>
